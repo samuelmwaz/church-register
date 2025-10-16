@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Manager Registration with Location</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        input, button, select {
+            padding: 8px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        /* New Dashboard Styling */
+        #system-dashboard {
+            border: 2px solid #3498db;
+            padding: 15px;
+            margin-bottom: 25px;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .dashboard-item {
+            font-size: 1.1em;
+        }
+        .dashboard-item span {
+            display: block;
+            font-size: 2em;
+            font-weight: bold;
+            color: #2980b9;
+        }
+
+        /* Manager List Display */
+        #manager-list-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .manager-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-bottom: 1px dashed #eee;
+            cursor: pointer;
+            color: navy;
+        }
+        .manager-item:hover {
+            background-color: #e0e0e0;
+        }
+        .manager-item strong {
+            text-decoration: underline;
+        }
+        
+        /* Search Styling */
+        #manager-search-container {
+            margin-top: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #e9f7ef;
+        }
+        #managerSearchInput {
+            padding: 8px;
+            width: 300px;
+            margin-right: 10px;
+        }
+        #search-result-count {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #155724; 
+        }
+        hr {
+            margin: 20px 0;
+            border: 0;
+            border-top: 1px solid #ccc;
+        }
+
+        /* Modal Styling */
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 10;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+        }
+        .modal-content {
+            background-color: #fff;
+            margin: 5% auto; 
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%; /* Made wider for the extra location column */
+            border-radius: 8px;
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover, .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>GODS HOUES MINISTRIES </h1>
+    </header>
+
+    <main>
+        <div id="system-dashboard">
+            <div class="dashboard-item">
+                Total Managers: <span id="total-managers">0</span>
+            </div>
+            <div class="dashboard-item">
+                Total Clients: <span id="total-clients">0</span>
+            </div>
+        </div>
+        
+        <hr>
+
+        <h2> GODS HOUSE MINISTIRES REGISTRATION CHECK</h2>
+        <div id="manager-form-container">
+            <label for="newManagerName">Name:</label>
+            <input type="text" id="newManagerName" required>
+            <label for="newManagerPhone">Phone Number:</label>
+            <input type="tel" id="newManagerPhone" required>
+            <br>
+            <label for="newManagerAddress">Location/Address:</label>
+            <input type="text" id="newManagerAddress" style="width: 300px;" required>
+            <button onclick="saveManager()">Add Manager</button>
+        </div>
+        
+        <hr>
+
+        <div id="manager-list-container">
+            <h2>2. Saved Managers (Click Name to Manage Clients)</h2>
+            <div id="manager-display-list">No managers saved yet.</div>
+        </div>
+
+        <hr>
+
+        <div id="manager-search-container">
+            <h2>3. Search Manager and Client Count</h2>
+            <label for="managerSearchInput">Search Manager Name:</label>
+            <input type="text" id="managerSearchInput" onkeyup="searchManager()" placeholder="Enter manager name...">
+            <p id="search-result-count">Enter a name to search...</p>
+        </div>
+
+        <hr>
+
+        <div id="user-management-modal" class="modal">
+            <div class="modal-content">
+                <span class="close-button" onclick="closeModal()">&times;</span>
+                <h3>Client/Sub-User Management for <span id="modal-manager-name"></span></h3>
+
+                <div class="client-form">
+                    <h4>Add New Client</h4>
+                    <label for="clientManagerSelect">Assign to Manager:</label>
+                    <select id="clientManagerSelect"></select> 
+                    <br>
+                    <label for="clientName">Client Name:</label>
+                    <input type="text" id="clientName" required>
+                    <label for="clientPhone">Phone Number:</label>
+                    <input type="tel" id="clientPhone" required>
+                    <br>
+                    <label for="clientAddress">Location/Address:</label>
+                    <input type="text" id="clientAddress" style="width: 250px;" required>
+                    <button onclick="addClient()">Add Client</button>
+                </div>
+
+                <div class="client-list">
+                    <h4>Registered Clients for this Manager (<span id="client-count">0</span> Total)</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Client Name</th>
+                                <th>Phone Number</th>
+                                <th>Location/Address</th> <th>Date Registered</th>
+                            </tr>
+                        </thead>
+                        <tbody id="client-table-body">
+                            </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Data storage keys
+        const MANAGERS_KEY = 'managers';
+        const CLIENTS_KEY = 'clients';
+
+        // Arrays in memory
+        let managers = [];
+        let clients = [];
+        let activeManagerId = null; 
+
+        // --- Utility Functions ---
+
+        function loadData() {
+            const savedManagers = localStorage.getItem(MANAGERS_KEY);
+            if (savedManagers) {
+                managers = JSON.parse(savedManagers);
+            }
+            const savedClients = localStorage.getItem(CLIENTS_KEY);
+            if (savedClients) {
+                clients = JSON.parse(savedClients);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(MANAGERS_KEY, JSON.stringify(managers));
+            localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+            updateDashboard();
+        }
+        
+        function updateDashboard() {
+            document.getElementById('total-managers').textContent = managers.length;
+            document.getElementById('total-clients').textContent = clients.length;
+        }
+
+        // --- Manager Registration and Display (UPDATED for Address) ---
+
+        function saveManager() {
+            const nameInput = document.getElementById('newManagerName').value.trim();
+            const phoneInput = document.getElementById('newManagerPhone').value.trim();
+            const addressInput = document.getElementById('newManagerAddress').value.trim();
+
+            if (nameInput && phoneInput && addressInput) {
+                const newManager = {
+                    id: Date.now(),
+                    name: nameInput,
+                    phone: phoneInput,
+                    address: addressInput, // Store the address
+                    dateRegistered: new Date().toLocaleString()
+                };
+                
+                managers.push(newManager);
+                saveData();
+                displayManagers();
+                document.getElementById('newManagerName').value = '';
+                document.getElementById('newManagerPhone').value = '';
+                document.getElementById('newManagerAddress').value = ''; // Clear address input
+                alert(`Manager ${nameInput} registered successfully!`);
+            } else {
+                alert('Please fill in all fields (Name, Phone Number, and Location/Address) for the new manager.');
+            }
+        }
+
+        function displayManagers() {
+            const listElement = document.getElementById('manager-display-list');
+            listElement.innerHTML = ''; 
+
+            if (managers.length === 0) {
+                listElement.textContent = 'No managers saved yet.';
+            }
+
+            managers.forEach(manager => {
+                const clientCount = clients.filter(c => c.managerId === manager.id).length;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'manager-item';
+                itemDiv.setAttribute('onclick', `openModal(${manager.id})`);
+                itemDiv.innerHTML = `
+                    Manager: <strong>${manager.name}</strong> 
+                    (Clients: <span style="color: green;">${clientCount}</span>) 
+                    | Location: ${manager.address || 'N/A'} 
+                    | Registered: ${manager.dateRegistered} 
+                    | Click Name
+                `;
+                listElement.appendChild(itemDiv);
+            });
+            populateManagerSelect();
+            updateDashboard();
+        }
+
+        // --- Manager Search Functionality ---
+
+        function searchManager() {
+            const searchInput = document.getElementById('managerSearchInput').value.toLowerCase().trim();
+            const resultElement = document.getElementById('search-result-count');
+
+            if (!searchInput) {
+                resultElement.textContent = 'Enter a name to search...';
+                return;
+            }
+
+            const filteredManagers = managers.filter(manager => 
+                manager.name.toLowerCase().includes(searchInput)
+            );
+
+            if (filteredManagers.length > 0) {
+                let html = 'Match(es) found: <br>';
+                filteredManagers.forEach(manager => {
+                    const clientCount = clients.filter(c => c.managerId === manager.id).length;
+                    html += `
+                        ✅ <strong>${manager.name}</strong> 
+                        (Location: ${manager.address || 'N/A'})
+                        has **${clientCount}** registered client(s).<br>
+                    `;
+                });
+                resultElement.innerHTML = html;
+            } else {
+                resultElement.textContent = '❌ No manager match found.';
+            }
+        }
+
+        // --- Client (Sub-User) Management ---
+
+        function populateManagerSelect() {
+            const select = document.getElementById('clientManagerSelect');
+            select.innerHTML = ''; 
+
+            if (managers.length === 0) {
+                const option = document.createElement('option');
+                option.textContent = 'No managers available';
+                option.value = '';
+                select.appendChild(option);
+                return;
+            }
+
+            managers.forEach(manager => {
+                const option = document.createElement('option');
+                option.textContent = manager.name;
+                option.value = manager.id;
+                select.appendChild(option);
+            });
+        }
+
+        function openModal(managerId) {
+            const modal = document.getElementById('user-management-modal');
+            const manager = managers.find(m => m.id === managerId);
+
+            if (manager) {
+                activeManagerId = managerId;
+                document.getElementById('modal-manager-name').textContent = manager.name;
+                
+                document.getElementById('clientManagerSelect').value = managerId; 
+                
+                renderClientTable(managerId); 
+                modal.style.display = 'block';
+            } else {
+                alert('Manager not found.');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('user-management-modal').style.display = 'none';
+            activeManagerId = null; 
+            displayManagers(); 
+        }
+
+        // Function to add a new client (UPDATED for Address)
+        function addClient() {
+            const managerId = parseInt(document.getElementById('clientManagerSelect').value);
+            const clientNameInput = document.getElementById('clientName');
+            const clientPhoneInput = document.getElementById('clientPhone');
+            const clientAddressInput = document.getElementById('clientAddress');
+
+            const name = clientNameInput.value.trim();
+            const phone = clientPhoneInput.value.trim();
+            const address = clientAddressInput.value.trim(); // Get the address
+
+            if (managerId && name && phone && address) {
+                const newClient = { 
+                    managerId: managerId,
+                    name: name, 
+                    phone: phone,
+                    address: address, // Store the address
+                    dateRegistered: new Date().toLocaleString()
+                };
+                clients.push(newClient);
+                saveData(); 
+                
+                // Clear the form inputs
+                clientNameInput.value = '';
+                clientPhoneInput.value = '';
+                clientAddressInput.value = '';
+                
+                if (activeManagerId === managerId) {
+                    renderClientTable(managerId); 
+                }
+                
+                displayManagers();
+                searchManager();
+                alert(`Client ${name} registered successfully!`);
+            } else {
+                alert('Please select a manager and fill in all client fields (Name, Phone, and Location/Address).');
+            }
+        }
+
+        // Function to render the client list table (UPDATED to display Address)
+        function renderClientTable(managerId) {
+            const tableBody = document.getElementById('client-table-body');
+            const clientCountSpan = document.getElementById('client-count');
+
+            const filteredClients = clients.filter(client => client.managerId === managerId);
+
+            tableBody.innerHTML = ''; 
+            clientCountSpan.textContent = filteredClients.length; 
+
+            // Insert new rows
+            filteredClients.forEach(client => {
+                const row = tableBody.insertRow();
+                const nameCell = row.insertCell(0);
+                const phoneCell = row.insertCell(1);
+                const addressCell = row.insertCell(2); // New cell for address
+                const dateCell = row.insertCell(3);
+
+                nameCell.textContent = client.name;
+                phoneCell.textContent = client.phone;
+                addressCell.textContent = client.address; // Display the address
+                dateCell.textContent = client.dateRegistered;
+            });
+        }
+
+        // --- Initialization on Page Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData(); 
+            displayManagers(); 
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
